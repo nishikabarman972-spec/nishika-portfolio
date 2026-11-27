@@ -56,6 +56,7 @@
     footer{padding:27px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.82rem}.footer-in{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
     .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s,transform .7s}.reveal.show{opacity:1;transform:none}
     .top{position:fixed;bottom:22px;right:22px;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;display:none;z-index:10}.top.show{display:block}
+    .resume-toast{font-size:.82rem;color:#c4b5fd;margin-top:10px;min-height:1.2em}
     body.light{--bg:#f7f5ff;--panel:#fff;--panel2:#fff;--text:#1b1730;--muted:#655f78;--line:rgba(34,25,68,.13);--shadow:0 20px 55px rgba(53,35,100,.1)}
     body.light .nav{background:rgba(247,245,255,.82)}body.light .glass,body.light .profile-card{background:rgba(255,255,255,.88)}body.light .skill{background:rgba(255,255,255,.65)}body.light input,body.light textarea{background:#fff}
     @media(max-width:850px){.hero-grid{grid-template-columns:1fr;gap:20px}.visual{min-height:410px}.hero{padding-top:125px}.skill-grid{grid-template-columns:repeat(2,1fr)}.contact-grid{grid-template-columns:1fr}}
@@ -79,13 +80,19 @@
   </header>
 
   <main>
+    <!-- Hero Section with Download Resume CTA -->
     <section class="hero" id="home">
       <div class="wrap hero-grid">
         <div class="reveal">
           <div class="eyebrow"><span class="dot"></span> OPEN TO LEARNING & OPPORTUNITIES</div>
           <h1>Hi, I'm <span class="gradient">Nishika</span><br>Digital Marketing<br><span class="gradient" id="typing">Enthusiast.</span></h1>
           <p>I enjoy exploring the digital world — from SEO and content ideas to social media campaigns. I’m building practical skills and creating projects that turn ideas into meaningful online experiences.</p>
-          <div class="hero-buttons"><a class="btn primary" href="#projects">Explore My Work ↗</a><a class="btn outline" href="#contact">Contact Me</a></div>
+          <div class="hero-buttons">
+            <a class="btn primary" href="#projects">Explore My Work ↗</a>
+            <a class="btn outline" id="downloadResumeBtn" href="Nishika-Resume.pdf" download="Nishika-Resume.pdf">Download Resume ↓</a>
+            <a class="btn outline" href="#contact">Contact Me</a>
+          </div>
+          <div class="resume-toast" id="resumeStatus" role="status" aria-live="polite"></div>
           <div class="mini-stats">
             <div class="stat"><strong>SEO</strong><span>Learning & practice</span></div>
             <div class="stat"><strong>Social</strong><span>Creative campaigns</span></div>
@@ -178,6 +185,104 @@
     document.querySelectorAll(".reveal").forEach(el=>observer.observe(el));
     const words=["Enthusiast.","SEO Learner.","Creative Marketer."];
     let wi=0;setInterval(()=>{wi=(wi+1)%words.length;document.getElementById("typing").textContent=words[wi]},2200);
+
+    // Builds a valid standalone PDF Blob fallback when Nishika-Resume.pdf is not hosted alongside the preview
+    function buildFallbackResumePdf() {
+      const lines = [
+        "NISHIKA BARMAN",
+        "Delhi, India | Mobile: 7042177932 | nishikabarman972@gmail.com",
+        "Address: Govind Puri, Gali Number: 10, House No: 1234",
+        "",
+        "PROFESSIONAL SUMMARY",
+        "Motivated and enthusiastic professional with 6 months of work experience",
+        "as a Tracer at One Solution. Completed courses in Digital Marketing and",
+        "Artificial Intelligence (AI). Knowledge of SEO, AEO, GEO, WordPress,",
+        "website development and digital marketing tools.",
+        "",
+        "WORK EXPERIENCE",
+        "Tracer | One Solution (6 Months)",
+        "",
+        "TECHNICAL SKILLS",
+        "Digital Marketing, SEO, AEO, GEO, WordPress, Website Development,",
+        "AI Tools, MS Word, MS Excel, Microsoft PowerPoint, Google Sheets",
+        "",
+        "EDUCATION",
+        "Bachelor of Business Administration (BBA) - Jamia Hamdard (First Year)",
+        "Class 12th - CBSE Board",
+        "",
+        "COURSES & CERTIFICATE",
+        "Digital Marketing Course - IICS, Lajpat Nagar, Delhi (Completed)",
+        "Artificial Intelligence (AI) Course (Completed)",
+        "Certificate: Google Analytics"
+      ];
+
+      const escapePdfText = (str) => str.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      let textStream = "BT\n/F1 11 Tf\n50 740 Td\n15 TL\n";
+      lines.forEach((line, idx) => {
+        if (idx === 0) {
+          textStream += "/F1 16 Tf\n(" + escapePdfText(line) + ") Tj\n/F1 11 Tf\nT*\n";
+        } else {
+          textStream += "(" + escapePdfText(line) + ") Tj\nT*\n";
+        }
+      });
+      textStream += "ET";
+
+      const objects = [];
+      objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+      objects.push("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+      objects.push("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n");
+      objects.push("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
+      objects.push("5 0 obj\n<< /Length " + textStream.length + " >>\nstream\n" + textStream + "\nendstream\nendobj\n");
+
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      for (const obj of objects) {
+        offsets.push(pdf.length);
+        pdf += obj;
+      }
+      const xrefStart = pdf.length;
+      pdf += "xref\n0 " + (objects.length + 1) + "\n";
+      pdf += "0000000000 65535 f \n";
+      for (let i = 1; i < offsets.length; i++) {
+        pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+      }
+      pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefStart + "\n%%EOF";
+      return new Blob([pdf], { type: "application/pdf" });
+    }
+
+    const downloadResumeBtn = document.getElementById("downloadResumeBtn");
+    const resumeStatus = document.getElementById("resumeStatus");
+
+    if (downloadResumeBtn) {
+      downloadResumeBtn.addEventListener("click", async (e) => {
+        try {
+          const res = await fetch("Nishika-Resume.pdf", { method: "HEAD" });
+          if (res.ok) {
+            resumeStatus.textContent = "Downloading Nishika-Resume.pdf...";
+            return;
+          }
+        } catch (err) {
+          // Fall through to generated PDF blob when hosted file isn't present in preview
+        }
+
+        e.preventDefault();
+        try {
+          const blob = buildFallbackResumePdf();
+          const url = URL.createObjectURL(blob);
+          const tempLink = document.createElement("a");
+          tempLink.href = url;
+          tempLink.download = "Nishika-Resume.pdf";
+          document.body.appendChild(tempLink);
+          tempLink.click();
+          document.body.removeChild(tempLink);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          resumeStatus.textContent = "Downloaded preview copy of Nishika-Resume.pdf (upload Nishika-Resume.pdf to your repo root for your exact file).";
+        } catch (blobErr) {
+          resumeStatus.textContent = "Please ensure Nishika-Resume.pdf is placed next to index.html.";
+        }
+      });
+    }
+
     const contactForm=document.getElementById("contactForm");
     const formStatus=document.getElementById("formStatus");
     const contactSubmit=document.getElementById("contactSubmit");
